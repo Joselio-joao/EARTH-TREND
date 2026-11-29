@@ -225,3 +225,19 @@ select:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .catalog-search-item{background:transparent!important;border:0!important;border-bottom:1px solid #e3e9e4!important;border-radius:0!important;padding:12px 0!important}
 .cards-3>*{padding:0!important}
 @media(max-width:620px){.external-catalog-grid,.cards-3{gap:20px!important}}
+
+/* Investigation records: minimal surfaces; boundaries only on real form controls. */
+.investigation-create{max-width:760px;margin:26px 0 34px;padding:0 0 28px;border-bottom:1px solid #e3e9e4}
+.investigation-create h2{font-size:1.15rem;margin:0 0 20px}
+.investigation-create .field{margin:0 0 18px}
+.investigation-create .button{margin-top:8px}
+.investigation-list{margin-top:32px}
+.empty-investigations{padding:12px 0;color:var(--muted,#69756e);max-width:560px;line-height:1.7}
+.investigation-list table{width:100%;border-collapse:collapse}
+.investigation-list th,.investigation-list td{text-align:left;padding:13px 10px 13px 0;border-bottom:1px solid #e3e9e4;vertical-align:middle}
+.investigation-list th{font-size:.7rem;letter-spacing:.08em;color:var(--muted,#69756e)}
+.investigation-list td b{display:block}
+.investigation-list .table-sub{display:block;margin-top:5px;color:var(--muted,#69756e);font-size:.76rem}
+.investigation-list td select{max-width:150px;min-width:115px}
+.investigation-list .text-button{white-space:nowrap}
+@media(max-width:700px){.investigation-list{overflow-x:auto}.investigation-list table{min-width:680px}.investigation-create .two-fields{grid-template-columns:1fr}}
