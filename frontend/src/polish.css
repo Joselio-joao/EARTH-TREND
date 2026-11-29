@@ -177,3 +177,51 @@ select:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .angola-map-attribution{padding:8px 12px;text-align:right;color:#78877d;font-size:10px;background:#fbfcfb}
 .angola-map-attribution a{color:#526d5b}
 @media(max-width:620px){.angola-reference-heading{flex-direction:column;padding:15px}.angola-reference-map iframe{height:310px}}
+
+/* DESIGN RULE: decorative containers are prohibited. Keep boxes only for actual input/registration surfaces. */
+.panel,
+.panel.quick,
+.panel.workflow,
+.panel.interpretation,
+.panel.limitation,
+.panel.ml-insight,
+.panel.principles,
+.panel.table-panel,
+.panel.settings-panel,
+.panel.catalog-search-panel,
+.panel.catalog-external-panel,
+.panel.copernicus-live-panel,
+.panel.nasa-cmr-panel,
+.panel.external-discovery-panel,
+.chart-box,
+.data-card,
+.method-card,
+.angola-card,
+.external-catalog-card,
+.copernicus-result-card,
+.copernicus-item-card,
+.nasa-cmr-card,
+.nasa-cmr-granule-card,
+.terms-card,
+.cards-3>*{
+ background:transparent!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+}
+.panel,.external-discovery-panel,.catalog-external-panel,.copernicus-live-panel,.nasa-cmr-panel{padding:0!important}
+.panel-title{border:0!important;background:transparent!important;padding:0 0 12px!important}
+.panel-note{background:transparent!important;border:0!important;padding:0!important}
+.external-catalog-card,.copernicus-result-card,.copernicus-item-card,.nasa-cmr-card,.nasa-cmr-granule-card{padding:18px 0!important;margin:0!important;border-bottom:1px solid #e3e9e4!important}
+.external-catalog-grid,.cards-3{gap:28px!important}
+.external-card-top{background:transparent!important;padding:0!important}
+.data-card,.method-card{padding:14px 0!important;border-bottom:1px solid #e3e9e4!important}
+.data-card h3,.method-card h3{margin-top:0}
+.chart-box{padding:0!important}
+.angola-reference-map{padding:0!important;margin-top:24px!important}
+.angola-reference-heading{padding:16px 0!important}
+.angola-map-attribution{background:transparent!important;padding:7px 0!important}
+.nasa-cmr-granule-search{border-top:0!important;padding-top:18px!important}
+.catalog-search-item{background:transparent!important;border:0!important;border-bottom:1px solid #e3e9e4!important;border-radius:0!important;padding:12px 0!important}
+.cards-3>*{padding:0!important}
+@media(max-width:620px){.external-catalog-grid,.cards-3{gap:20px!important}}
