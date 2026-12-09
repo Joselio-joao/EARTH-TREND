@@ -241,3 +241,28 @@ select:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .investigation-list td select{max-width:150px;min-width:115px}
 .investigation-list .text-button{white-space:nowrap}
 @media(max-width:700px){.investigation-list{overflow-x:auto}.investigation-list table{min-width:680px}.investigation-create .two-fields{grid-template-columns:1fr}}
+
+
+/* Settings map example: local Angola outline, independent from research results */
+.map-preview{isolation:isolate;display:flex;align-items:center;justify-content:center;background:#e8eee7;min-height:290px}
+.map-preview-grid{position:absolute;inset:0;z-index:0;opacity:.45;background-image:linear-gradient(#fff9 1px,transparent 1px),linear-gradient(90deg,#fff9 1px,transparent 1px);background-size:34px 34px}
+.map-preview-raster{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 47% 48%,#b9d6b5 0%,#d8e6d3 36%,transparent 70%);opacity:.9}
+.map-preview .geo-layer{position:relative;z-index:2;width:58%;height:84%;max-height:none;filter:drop-shadow(0 8px 10px #314b3622)}
+.map-preview .geo-national-shape{fill:#a9c7a8;stroke:#5e8066;stroke-width:.85}
+.map-preview.map-satellite{background:#344b43}
+.map-preview.map-satellite .map-preview-grid{opacity:.2}
+.map-preview.map-satellite .map-preview-raster{background:linear-gradient(135deg,#29483f,#718b60 42%,#b6a36b 72%,#3c5b4c)}
+.map-preview.map-satellite .geo-national-shape{fill:#83966c;stroke:#e0e5c9}
+.map-preview.map-heat{background:#f0e8d8}
+.map-preview.map-heat .map-preview-raster{background:radial-gradient(ellipse at 46% 45%,#c76c50 0%,#e3b46d 28%,#e8d9a8 51%,#dce8d6 78%)}
+.map-preview.map-heat .geo-national-shape{fill:#d99b70;fill-opacity:.78;stroke:#9c654e}
+.map-preview.map-contour{background:#e6eee8}
+.map-preview.map-contour .map-preview-raster{background:repeating-radial-gradient(ellipse at 48% 48%,#e5eee6 0 13px,#a5c3ac 14px 15px,#e5eee6 16px 28px)}
+.map-preview.map-contour .geo-national-shape{fill:#c6d9c8;stroke:#668d75}
+.map-preview-pin{position:absolute;z-index:3;left:48%;top:44%;width:10px;height:10px;border:2px solid white;border-radius:50%;background:#476d58;box-shadow:0 0 0 5px #476d5828}
+.map-preview .map-label{z-index:4;left:12px;bottom:12px;box-shadow:0 4px 14px #1b2c2014}
+.map-preview-legend{position:absolute;z-index:4;right:12px;bottom:14px;display:flex;gap:3px}
+.map-preview-legend span{display:block;width:17px;height:5px;border-radius:3px;background:#b6cdb5}
+.map-satellite .map-preview-legend span{background:#82966c}
+.map-heat .map-preview-legend span{background:#d58e69}
+.map-contour .map-preview-legend span{background:#8eaf98}
