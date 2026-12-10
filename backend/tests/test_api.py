@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 import shutil
+from unittest.mock import patch
 from pathlib import Path
 
 try:
@@ -13,6 +14,7 @@ except Exception:          # fastapi ou httpx em falta
 from app.config import Settings
 from tests.test_service import PAYLOAD, FakeLoader
 from app.security import rate_limiter
+from app.data.search_engine import CatalogProviderError
 
 
 @unittest.skipUnless(HAVE_API, "fastapi e httpx não estão instalados (pip install -r requirements-dev.txt)")
@@ -97,6 +99,27 @@ class Api(unittest.TestCase):
         client = TestClient(self.create_app(self.settings))        # carregador real, pasta vazia
         r = client.post("/analyze", json=PAYLOAD)
         self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "earth_engine_not_configured"))
+
+
+    def test_live_catalogue_provider_failures_use_stable_error_envelope(self):
+        cases = [
+            ("/search/copernicus/collections?q=vegetation", "search_copernicus_collections", "Copernicus Data Space"),
+            ("/search/copernicus/items?start=2026-01-01&end=2026-01-31", "search_copernicus_items", "Copernicus Data Space"),
+            ("/search/nasa/cmr/collections?q=rain", "search_nasa_cmr_collections", "NASA Earthdata CMR"),
+            ("/search/nasa/cmr/granules?short_name=GPM_3IMERG&start=2026-01-01&end=2026-01-31", "search_nasa_cmr_granules", "NASA Earthdata CMR"),
+        ]
+        for path, function_name, provider in cases:
+            with self.subTest(path=path):
+                with patch("app.api.routes." + function_name,
+                           side_effect=CatalogProviderError("upstream diagnostic must not leak")):
+                    response = self.client.get(path)
+                self.assertEqual(response.status_code, 502)
+                self.assertEqual(response.json(), {"error": {
+                    "code": "catalog_provider_unavailable",
+                    "message": "O catálogo externo está temporariamente indisponível. Tente novamente mais tarde.",
+                    "details": {"provider": provider},
+                }})
+                self.assertNotIn("upstream diagnostic", response.text)
 
     def test_cors_only_for_the_known_origins(self):
         ok = self.client.get("/health", headers={"Origin": "https://joselio-joao.github.io"})

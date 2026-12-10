@@ -58,7 +58,7 @@ def copernicus_collections_endpoint(
     try:
         return search_copernicus_collections(q, limit)
     except CatalogProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise ApiError(502, "catalog_provider_unavailable", "O catálogo externo está temporariamente indisponível. Tente novamente mais tarde.", {"provider": "Copernicus Data Space"}) from exc
 
 
 @router.get("/search/copernicus/items", tags=["pesquisa"], summary="Pesquisa produtos Copernicus que intersectam Angola")
@@ -76,7 +76,7 @@ def copernicus_items_endpoint(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except CatalogProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise ApiError(502, "catalog_provider_unavailable", "O catálogo externo está temporariamente indisponível. Tente novamente mais tarde.", {"provider": "Copernicus Data Space"}) from exc
 
 
 @router.get("/search/nasa/cmr/collections", tags=["pesquisa"], summary="Pesquisa ao vivo de coleções NASA Earthdata CMR")
@@ -89,7 +89,7 @@ def nasa_cmr_collections_endpoint(
     try:
         return search_nasa_cmr_collections(q, limit)
     except CatalogProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise ApiError(502, "catalog_provider_unavailable", "O catálogo externo está temporariamente indisponível. Tente novamente mais tarde.", {"provider": "NASA Earthdata CMR"}) from exc
 
 
 @router.get("/search/nasa/cmr/granules", tags=["pesquisa"], summary="Pesquisa granules NASA CMR sobre a região aproximada de Angola")
@@ -107,7 +107,7 @@ def nasa_cmr_granules_endpoint(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except CatalogProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise ApiError(502, "catalog_provider_unavailable", "O catálogo externo está temporariamente indisponível. Tente novamente mais tarde.", {"provider": "NASA Earthdata CMR"}) from exc
 
 
 @router.get("/regions", tags=["dados"], summary="Regiões disponíveis e o tipo de fronteira de cada uma")
