@@ -11,7 +11,7 @@ Regra de ouro: **nada é inventado**. Sem dados no servidor a resposta é um err
 ```bash
 cd backend
 python -m venv .venv
-.venv\\Scripts\\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
+.venv\Scripts\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
