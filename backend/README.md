@@ -11,7 +11,7 @@ Regra de ouro: **nada é inventado**. Sem dados no servidor a resposta é um err
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
+.venv\\Scripts\\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
@@ -32,12 +32,17 @@ Coloque os ficheiros descarregados em `data/raw/gpm_imerg_monthly/` e confirme-o
 | `GET /datasets` | datasets registados, estado, ficheiros encontrados, citação |
 | `GET /regions` | regiões e o tipo de fronteira (`polygon`, `bbox` aproximada ou `missing`) |
 | `POST /analyze` | executa a análise, guarda e devolve o resultado completo |
-| `GET /results` | últimas análises guardadas |
-| `GET /results/{id}` | resultado completo |
+| `GET /results` | desativado: devolve `404 results_listing_disabled` para não expor uma listagem pública de análises |
+| `GET /results/{id}` | resultado completo através do identificador do resultado |
 | `GET /results/{id}/map` | grelha do mapa (média no período), pronta para o Leaflet |
 | `GET /results/{id}/trend-map` | tendências estatísticas célula a célula, para colorir o mapa |
 | `GET /results/{id}/series.csv` | série temporal em CSV, para verificar noutra ferramenta |
 | `GET /report/{id}?format=html\|md` | relatório (HTML para imprimir ou guardar como PDF; Markdown) |
+
+**Privacidade dos resultados:** `GET /results` não fornece uma listagem nem os últimos resultados. O acesso a um
+resultado exige o respetivo identificador. As respostas de resultados e relatórios usam cabeçalhos
+`Cache-Control: private, no-store` para evitar armazenamento partilhado. Trate o identificador como referência
+de acesso e não o publique quando o resultado não se destinar a ser partilhado.
 
 Erros têm sempre a forma `{"error": {"code", "message", "details"}}`.
 
