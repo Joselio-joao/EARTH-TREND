@@ -9,6 +9,7 @@ from sqlalchemy import (JSON, Column, DateTime, ForeignKey, MetaData, String,
                         Table, Text, create_engine, select, insert, update, delete, text)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import StaticPool
+from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData()
 users = Table("users", metadata,
@@ -25,7 +26,7 @@ analyses = Table("analysis_results", metadata,
     Column("id", String(32), primary_key=True),
     Column("user_id", String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
     Column("created_at", DateTime(timezone=True), nullable=False, index=True),
-    Column("payload", JSON, nullable=False))
+    Column("payload", JSON().with_variant(JSONB, "postgresql"), nullable=False))
 
 class Database:
     """Conexões curtas por operação; bloqueio consultivo PostgreSQL partilhado entre workers."""
