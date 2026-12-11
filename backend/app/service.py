@@ -7,6 +7,7 @@ import os
 import pstats
 import threading
 import time
+from contextlib import nullcontext
 
 from . import __version__
 from .analysis import pipeline, timeops
@@ -145,78 +146,46 @@ class Service:
         self._check_size(dataset, region, req)
         requested_months = timeops.months_between(req["load_start"], req["end"])
         if requested_months > self.settings.max_months:
-            raise ApiError(422, "period_too_large",
-                           "O período excede o limite preventivo de %d meses. Divida a análise em períodos menores."
-                           % self.settings.max_months)
+            raise ApiError(422, "period_too_large", "O período excede o limite preventivo de %d meses." % self.settings.max_months)
         if not self.slots.acquire(blocking=False):
-            raise ApiError(429, "busy", "O servidor está a processar outras análises. Tente novamente dentro de "
-                           "instantes.")
+            raise ApiError(429, "busy", "O servidor está a processar outras análises. Tente novamente.")
         try:
-            request_started = time.perf_counter()
-            load_started = time.perf_counter()
-            load_profiler = cProfile.Profile() if PROFILE_ANALYSIS else None
-            if load_profiler:
-                load_profiler.enable()
-            try:
+            lock_factory = getattr(self.store, "analysis_lock", None)
+            lock_context = lock_factory() if lock_factory else nullcontext(True)
+            with lock_context as acquired:
+                if not acquired:
+                    raise ApiError(429, "busy", "Já existe outra análise em execução no servidor. Aguarde.")
+                started = time.perf_counter()
                 source = self.loader.load(dataset, region, req["load_start"], req["end"])
-            finally:
-                if load_profiler:
-                    load_profiler.disable()
-            load_seconds = time.perf_counter() - load_started
-
-            analysis_started = time.perf_counter()
-            analysis_profiler = cProfile.Profile() if PROFILE_ANALYSIS else None
-            if analysis_profiler:
-                analysis_profiler.enable()
-            try:
                 result = pipeline.run_analysis(dataset, region, req, source, self.settings.min_years)
-            finally:
-                if analysis_profiler:
-                    analysis_profiler.disable()
-            analysis_seconds = time.perf_counter() - analysis_started
+                try:
+                    result["ml_insight"] = self.learning.observe(dataset["id"], req["scale"], result)
+                except Exception:
+                    log.exception("Falha ao atualizar a memória de aprendizagem automática")
+                    result["ml_insight"] = {"status":"unavailable", "message":"A análise foi concluída, mas a memória de aprendizagem não foi atualizada."}
+                if PROFILE_ANALYSIS:
+                    log.info("ANALYSIS_PROFILE dataset=%s region=%s total_s=%.3f",
+                             dataset.get("id"), region.get("id"), time.perf_counter() - started)
+                rid = self.store.new_id()
+                result.update(id=rid, created_at=_now(), backend_version=__version__)
+                result["links"] = {
+                    "self": "/results/%s" % rid, "map": "/results/%s/map" % rid if result.get("map") else None,
+                    "trend_map": "/results/%s/trend-map" % rid if result.get("trend_map") else None,
+                    "series_csv": "/results/%s/series.csv" % rid, "report_html": "/report/%s" % rid,
+                    "report_md": "/report/%s?format=md" % rid,
+                }
+                if owner_id is not None:
+                    self.store.save(result, owner_id=owner_id)
+                else:
+                    self.store.save(result)
+                return result
         finally:
             self.slots.release()
 
-        try:
-            result["ml_insight"] = self.learning.observe(dataset["id"], req["scale"], result)
-        except Exception:
-            log.exception("Falha ao atualizar a memória de aprendizagem automática")
-            result["ml_insight"] = {
-                "status": "unavailable",
-                "message": "A análise científica foi concluída, mas a memória de aprendizagem não pôde ser atualizada.",
-            }
-
-        if PROFILE_ANALYSIS:
-            def profile_summary(profiler):
-                if profiler is None:
-                    return "não recolhido"
-                stream = io.StringIO()
-                pstats.Stats(profiler, stream=stream).strip_dirs().sort_stats("cumulative").print_stats(15)
-                return stream.getvalue().replace("\n", " | ")
-            log.info(
-                "ANALYSIS_PROFILE dataset=%s region=%s start=%s end=%s load_wall_s=%.3f "
-                "pipeline_wall_s=%.3f pre_store_total_s=%.3f cache=%s\nLOAD_CPROFILE\n%s"
-                "\nPIPELINE_CPROFILE\n%s",
-                dataset.get("id"), region.get("id"), req.get("start"), req.get("end"),
-                load_seconds, analysis_seconds, time.perf_counter() - request_started,
-                (source.meta or {}).get("cache", "sem indicação"),
-                profile_summary(load_profiler), profile_summary(analysis_profiler),
-            )
-        rid = self.store.new_id()
-        result.update(id=rid, created_at=_now(), backend_version=__version__)
-        result["links"] = {
-            "self": "/results/%s" % rid, "map": "/results/%s/map" % rid if result.get("map") else None,
-            "trend_map": "/results/%s/trend-map" % rid if result.get("trend_map") else None,
-            "series_csv": "/results/%s/series.csv" % rid, "report_html": "/report/%s" % rid,
-            "report_md": "/report/%s?format=md" % rid,
-        }
-        self.store.save(result)
-        return result
-
     # ------------------------------------------------------------ resultados
 
-    def get_result(self, rid):
-        result = self.store.load(rid)
+    def get_result(self, rid, owner_id=None):
+        result = self.store.load(rid, owner_id) if owner_id is not None else self.store.load(rid)
         if result is None:
             raise ApiError(404, "result_not_found", "Resultado %r não encontrado." % (rid,))
         return result
@@ -246,27 +215,27 @@ class Service:
         finally:
             self.slots.release()
 
-    def get_map(self, rid):
-        m = self.get_result(rid).get("map")
+    def get_map(self, rid, owner_id=None):
+        m = self.get_result(rid, owner_id).get("map")
         if not m:
             raise ApiError(404, "map_not_available", "Esta análise não tem mapa (os dados já vinham agregados "
                            "numa série).")
         return m
 
-    def get_trend_map(self, rid):
-        trend_map = self.get_result(rid).get("trend_map")
+    def get_trend_map(self, rid, owner_id=None):
+        trend_map = self.get_result(rid, owner_id).get("trend_map")
         if not trend_map:
             raise ApiError(404, "trend_map_not_available", "Esta análise não calculou tendências por célula.")
         return trend_map
 
-    def list_results(self, limit=20):
-        return self.store.list(limit)
+    def list_results(self, limit=20, owner_id=None):
+        return self.store.list(limit, owner_id) if owner_id is not None else self.store.list(limit)
 
     def learning_status(self):
         return self.learning.status()
 
-    def report(self, rid, fmt="html"):
-        result = self.get_result(rid)
+    def report(self, rid, fmt="html", owner_id=None):
+        result = self.get_result(rid, owner_id)
         fmt = str(fmt or "html").lower()
         if fmt == "html":
             return reports.render_html(result), "text/html; charset=utf-8"
@@ -274,5 +243,5 @@ class Service:
             return reports.render_markdown(result), "text/markdown; charset=utf-8"
         raise ApiError(422, "invalid_format", "format deve ser html ou md.")
 
-    def series_csv(self, rid):
-        return reports.series_csv(self.get_result(rid)), "earthtrend-%s.csv" % rid[:8]
+    def series_csv(self, rid, owner_id=None):
+        return reports.series_csv(self.get_result(rid, owner_id)), "earthtrend-%s.csv" % rid[:8]
