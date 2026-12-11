@@ -211,7 +211,12 @@ class Service:
         if not self.slots.acquire(blocking=False):
             raise ApiError(429, "busy", "O servidor está a processar outros pedidos. Tente novamente.")
         try:
-            return renderer(dataset, region, req["load_start"], req["end"], dimensions=1000), dataset, region
+            lock_factory = getattr(self.store, "analysis_lock", None)
+            lock_context = lock_factory() if lock_factory else nullcontext(True)
+            with lock_context as acquired:
+                if not acquired:
+                    raise ApiError(429, "busy", "O servidor está a executar outro processamento geoespacial. Aguarde.")
+                return renderer(dataset, region, req["load_start"], req["end"], dimensions=1000), dataset, region
         finally:
             self.slots.release()
 
