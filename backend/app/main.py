@@ -33,10 +33,8 @@ def create_app(settings=None, loader=None):
     database = Database(settings.database_url) if settings.database_url else None
     app.state.database = database
 
-    @app.on_event("startup")
-    def initialize_database():
-        if database is not None:
-            database.initialize()
+    if database is not None:
+        database.initialize()
 
     @app.middleware("http")
     async def protect_private_responses(request, call_next):
