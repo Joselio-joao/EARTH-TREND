@@ -1,7 +1,7 @@
 """Registo e gestão de sessões de utilizador."""
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from fastapi.security import HTTPAuthorizationCredentials
 
 from ..auth import bearer, hash_password, verify_password, current_user
