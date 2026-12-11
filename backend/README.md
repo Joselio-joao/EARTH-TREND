@@ -21,7 +21,7 @@ Abra http://127.0.0.1:8000/docs para ver e experimentar todos os endpoints.
 ## Primeiro, os dados reais
 
 Coloque os ficheiros descarregados em `data/raw/gpm_imerg_monthly/` e confirme-os com
-`python -m app.data.describe <ficheiro>`. Passo a passo em [`../data/README.md`](../data/README.md).
+`python -m app.data.describe <ficheiro>`. Passo a passo em [`data/README.md`](data/README.md).
 `GET /datasets` mostra se o servidor já os encontra (`ready: true`).
 
 ## Endpoints
