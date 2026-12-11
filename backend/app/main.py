@@ -13,6 +13,8 @@ from .data.earth_engine import EarthEngineLoader
 from .errors import ApiError
 from .service import Service
 from .storage import ResultStore
+from .database import Database
+from .api.account_routes import router as account_router
 
 log = logging.getLogger("earthtrend")
 
@@ -27,7 +29,14 @@ def create_app(settings=None, loader=None):
     settings = settings or Settings.from_env()
     app = FastAPI(title="EarthTrend AI API", version=__version__, description=DESCRIPTION)
     app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins,
-                       allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+    database = Database(settings.database_url) if settings.database_url else None
+    app.state.database = database
+
+    @app.on_event("startup")
+    def initialize_database():
+        if database is not None:
+            database.initialize()
 
     @app.middleware("http")
     async def protect_private_responses(request, call_next):
@@ -44,7 +53,7 @@ def create_app(settings=None, loader=None):
         project_id=settings.ee_project_id,
         service_account_json=settings.ee_service_account_json,
     )
-    app.state.service = Service(settings, registry, data_loader, ResultStore(settings.results_dir))
+    app.state.service = Service(settings, registry, data_loader, database or ResultStore(settings.results_dir))
 
     @app.exception_handler(ApiError)
     async def api_error_handler(request, exc):
@@ -56,6 +65,7 @@ def create_app(settings=None, loader=None):
         return JSONResponse(status_code=500, content={"error": {
             "code": "internal_error", "message": "Erro interno ao processar o pedido.", "details": {}}})
 
+    app.include_router(account_router)
     app.include_router(router)
     return app
 
