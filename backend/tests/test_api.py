@@ -61,6 +61,24 @@ class Api(unittest.TestCase):
         self.assertIn("## Limitações", self.client.get("/report/%s?format=md" % rid).text)
         self.assertEqual(self.client.get("/report/%s?format=pdf" % rid).status_code, 422)
 
+    def test_private_results_are_not_visible_to_another_account(self):
+        created = self.client.post("/analyze", json=PAYLOAD)
+        self.assertEqual(created.status_code, 200, created.text)
+        result_id = created.json()["id"]
+        second = TestClient(self.client.app)
+        registered = second.post("/auth/register", json={
+            "email":"second@example.org", "password":"another-secure-test-password"})
+        self.assertEqual(registered.status_code, 200, registered.text)
+        second.headers.update({"Authorization":"Bearer " + registered.json()["access_token"]})
+        self.assertEqual(second.get("/results/" + result_id).status_code, 404)
+        self.assertEqual(second.get("/results/" + result_id + "/map").status_code, 404)
+        self.assertEqual(second.get("/results").json()["results"], [])
+
+    def test_analysis_requires_an_authenticated_account(self):
+        anonymous = TestClient(self.client.app)
+        response = anonymous.post("/analyze", json=PAYLOAD)
+        self.assertEqual(response.status_code, 401)
+
     def test_analysis_rate_limit_returns_retry_after(self):
         self.client.app.state.service.analyze = lambda payload, owner_id=None: {"status": "ok"}
         for _ in range(10):
