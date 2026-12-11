@@ -5,7 +5,7 @@ import re
 import secrets
 import uuid
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 bearer = HTTPBearer(auto_error=False)
@@ -35,7 +35,7 @@ def _database(request):
             "message":"A autenticação e a análise privada ainda não estão configuradas no servidor."})
     return db
 
-def current_user(request: Request, credentials: HTTPAuthorizationCredentials = None):
+def current_user(request: Request, credentials: HTTPAuthorizationCredentials = Depends(bearer)):
     # Dependency overrides can provide credentials; FastAPI injects HTTPBearer below.
     if credentials is None:
         raise HTTPException(401, detail={"code":"authentication_required","message":"Inicia sessão para continuar."},
@@ -46,5 +46,3 @@ def current_user(request: Request, credentials: HTTPAuthorizationCredentials = N
                             headers={"WWW-Authenticate":"Bearer"})
     return user
 
-def require_user(request: Request, credentials: HTTPAuthorizationCredentials = None):
-    return current_user(request, credentials)
