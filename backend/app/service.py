@@ -140,7 +140,7 @@ class Service:
 
     # -------------------------------------------------------------- análise
 
-    def analyze(self, payload):
+    def analyze(self, payload, owner_id=None):
         req, dataset, region = self._normalize(payload)
         self._check_size(dataset, region, req)
         requested_months = timeops.months_between(req["load_start"], req["end"])
