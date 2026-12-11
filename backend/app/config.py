@@ -38,6 +38,7 @@ class Settings:
     max_months: int = 420          # limite preventivo: 35 anos de observações mensais
     ee_project_id: str = ""
     ee_service_account_json: str = ""
+    database_url: str = ""
 
     @property
     def models_dir(self):
@@ -68,4 +69,5 @@ class Settings:
         s.max_months = _bounded_int(env, "EARTHTREND_MAX_MONTHS", s.max_months, 12, 600)
         s.ee_project_id = env.get("EARTHTREND_EE_PROJECT_ID", "").strip()
         s.ee_service_account_json = env.get("EARTHTREND_EE_SERVICE_ACCOUNT_JSON", "")
+        s.database_url = env.get("DATABASE_URL", "").strip()
         return s

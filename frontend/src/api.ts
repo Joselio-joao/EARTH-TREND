@@ -158,6 +158,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     const method = String(options?.method || 'GET').toUpperCase();
     const headers = new Headers(options?.headers || {});
+    const sessionToken = sessionStorage.getItem('earthtrend-session-token');
+    if (sessionToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${sessionToken}`);
     if (method !== 'GET' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     const response = await fetch(`${API_BASE}${path}`, {
       ...options,
@@ -171,7 +173,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       let detail = '';
       try {
         const body = await response.json();
-        detail = body?.error?.message || body?.detail?.map?.((item: any) => `${(item.loc || []).join('.')}: ${item.msg}`).join('; ') || body?.detail || body?.message || '';
+        detail = body?.error?.message || body?.detail?.message || body?.detail?.map?.((item: any) => `${(item.loc || []).join('.')}: ${item.msg}`).join('; ') || (typeof body?.detail === 'string' ? body.detail : '') || body?.message || '';
+        if (response.status === 401) sessionStorage.removeItem('earthtrend-session-token');
       } catch { /* resposta sem JSON */ }
       if (response.status === 429) throw new Error(detail || 'O serviço está ocupado. Aguarda um pouco antes de repetir a análise.');
       if (response.status >= 500) throw new Error(detail || 'O serviço de análise está temporariamente indisponível. Os dados não foram substituídos.');
@@ -186,6 +189,43 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw error;
   } finally {
     window.clearTimeout(timeout);
+  }
+}
+
+
+export type EarthTrendAccount = { id: string; email: string };
+type AuthResponse = { user: EarthTrendAccount; access_token: string; token_type: 'bearer'; expires_in: number };
+
+export async function registerAccount(email: string, password: string): Promise<EarthTrendAccount> {
+  const response = await request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) });
+  sessionStorage.setItem('earthtrend-session-token', response.access_token);
+  return response.user;
+}
+
+export async function loginAccount(email: string, password: string): Promise<EarthTrendAccount> {
+  const response = await request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  sessionStorage.setItem('earthtrend-session-token', response.access_token);
+  return response.user;
+}
+
+export async function currentAccount(): Promise<EarthTrendAccount | null> {
+  if (!sessionStorage.getItem('earthtrend-session-token')) return null;
+  try {
+    const response = await request<{ user: EarthTrendAccount }>('/auth/me');
+    return response.user;
+  } catch (error) {
+    sessionStorage.removeItem('earthtrend-session-token');
+    throw error;
+  }
+}
+
+export async function logoutAccount(): Promise<void> {
+  try {
+    if (sessionStorage.getItem('earthtrend-session-token')) {
+      await request('/auth/session', { method: 'DELETE' });
+    }
+  } finally {
+    sessionStorage.removeItem('earthtrend-session-token');
   }
 }
 
@@ -294,4 +334,10 @@ export function mapPreviewUrl(payload: {dataset_id:string;region_id:string;start
     end: payload.end,
   });
   return `${API_BASE}/maps/preview?${query.toString()}`;
+}
+
+export type OwnedAnalysis = { id:string; created_at:string; dataset_id?:string; region?:string; variable?:string; period?:string; scale?:string; unit?:string; direction?:string; significant?:boolean; p_value?:number|null };
+export async function listMyAnalyses(): Promise<OwnedAnalysis[]> {
+  const response = await request<{results:OwnedAnalysis[]}>('/results');
+  return Array.isArray(response.results) ? response.results : [];
 }
