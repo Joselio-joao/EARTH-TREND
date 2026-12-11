@@ -18,7 +18,7 @@ uvicorn app.main:app --reload
 
 Abra http://127.0.0.1:8000/docs para ver e experimentar todos os endpoints.
 
-## Primeiro, os dados reais
+## Contas e persistência PostgreSQL\n\nEm produção, configure `DATABASE_URL` com a ligação interna da base PostgreSQL do Render. A aplicação cria as tabelas `users`, `user_sessions` e `analysis_results` no arranque. A migração SQL equivalente está em `migrations/001_accounts_and_private_analyses.sql`. Não coloque a URL nem credenciais no Git.\n\nAs contas usam palavras-passe com hash scrypt; os tokens de sessão são aleatórios, expiram em 12 horas e só o seu hash é persistido. Os endpoints de análise, resultados, mapas, relatórios e CSV exigem `Authorization: Bearer <token>`. Cada consulta de resultado filtra simultaneamente pelo ID e pelo ID do utilizador.\n\nO bloqueio consultivo PostgreSQL permite uma única análise pesada de cada vez, mesmo com múltiplos workers/instâncias. Sem `DATABASE_URL`, os endpoints de conta e análise devolvem indisponibilidade em vez de aceitar pedidos anónimos ou gravar resultados privados em ficheiros locais.\n\n## Primeiro, os dados reais
 
 Coloque os ficheiros descarregados em `data/raw/gpm_imerg_monthly/` e confirme-os com
 `python -m app.data.describe <ficheiro>`. Passo a passo em [`../data/README.md`](../data/README.md).
@@ -31,8 +31,8 @@ Coloque os ficheiros descarregados em `data/raw/gpm_imerg_monthly/` e confirme-o
 | `GET /health` | o backend está ativo? |
 | `GET /datasets` | datasets registados, estado, ficheiros encontrados, citação |
 | `GET /regions` | regiões e o tipo de fronteira (`polygon`, `bbox` aproximada ou `missing`) |
-| `POST /analyze` | executa a análise, guarda e devolve o resultado completo |
-| `GET /results` | últimas análises guardadas |
+| `POST /auth/register` | cria uma conta individual e inicia sessão |\n| `POST /auth/login` | inicia sessão e devolve token Bearer (12 horas) |\n| `GET /auth/me` | identidade da sessão atual |\n| `DELETE /auth/session` | revoga a sessão atual |\n| `POST /analyze` | exige autenticação; guarda a análise na conta do utilizador |
+| `GET /results` | apenas análises da conta autenticada |
 | `GET /results/{id}` | resultado completo |
 | `GET /results/{id}/map` | grelha do mapa (média no período), pronta para o Leaflet |
 | `GET /results/{id}/trend-map` | tendências estatísticas célula a célula, para colorir o mapa |
