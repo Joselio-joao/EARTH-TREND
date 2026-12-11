@@ -173,7 +173,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       let detail = '';
       try {
         const body = await response.json();
-        detail = body?.error?.message || body?.detail?.map?.((item: any) => `${(item.loc || []).join('.')}: ${item.msg}`).join('; ') || body?.detail || body?.message || '';
+        detail = body?.error?.message || body?.detail?.message || body?.detail?.map?.((item: any) => `${(item.loc || []).join('.')}: ${item.msg}`).join('; ') || (typeof body?.detail === 'string' ? body.detail : '') || body?.message || '';
+        if (response.status === 401) sessionStorage.removeItem('earthtrend-session-token');
       } catch { /* resposta sem JSON */ }
       if (response.status === 429) throw new Error(detail || 'O serviço está ocupado. Aguarda um pouco antes de repetir a análise.');
       if (response.status >= 500) throw new Error(detail || 'O serviço de análise está temporariamente indisponível. Os dados não foram substituídos.');
