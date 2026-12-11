@@ -158,6 +158,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     const method = String(options?.method || 'GET').toUpperCase();
     const headers = new Headers(options?.headers || {});
+    const sessionToken = sessionStorage.getItem('earthtrend-session-token');
+    if (sessionToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${sessionToken}`);
     if (method !== 'GET' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     const response = await fetch(`${API_BASE}${path}`, {
       ...options,
@@ -186,6 +188,43 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw error;
   } finally {
     window.clearTimeout(timeout);
+  }
+}
+
+
+export type EarthTrendAccount = { id: string; email: string };
+type AuthResponse = { user: EarthTrendAccount; access_token: string; token_type: 'bearer'; expires_in: number };
+
+export async function registerAccount(email: string, password: string): Promise<EarthTrendAccount> {
+  const response = await request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) });
+  sessionStorage.setItem('earthtrend-session-token', response.access_token);
+  return response.user;
+}
+
+export async function loginAccount(email: string, password: string): Promise<EarthTrendAccount> {
+  const response = await request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  sessionStorage.setItem('earthtrend-session-token', response.access_token);
+  return response.user;
+}
+
+export async function currentAccount(): Promise<EarthTrendAccount | null> {
+  if (!sessionStorage.getItem('earthtrend-session-token')) return null;
+  try {
+    const response = await request<{ user: EarthTrendAccount }>('/auth/me');
+    return response.user;
+  } catch (error) {
+    sessionStorage.removeItem('earthtrend-session-token');
+    throw error;
+  }
+}
+
+export async function logoutAccount(): Promise<void> {
+  try {
+    if (sessionStorage.getItem('earthtrend-session-token')) {
+      await request('/auth/session', { method: 'DELETE' });
+    }
+  } finally {
+    sessionStorage.removeItem('earthtrend-session-token');
   }
 }
 
