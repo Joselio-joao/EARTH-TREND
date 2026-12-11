@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import (JSON, Column, DateTime, ForeignKey, MetaData, String,
                         Table, Text, create_engine, select, insert, update, delete, text)
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.pool import StaticPool
 
 metadata = MetaData()
 users = Table("users", metadata,
@@ -33,7 +34,10 @@ class Database:
             url = "postgresql+psycopg://" + url[len("postgres://"):]
         elif url.startswith("postgresql://"):
             url = "postgresql+psycopg://" + url[len("postgresql://"):]
-        self.engine = create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2)
+        if url.startswith('sqlite'):
+            self.engine = create_engine(url, connect_args={'check_same_thread': False}, poolclass=StaticPool)
+        else:
+            self.engine = create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2)
         self._sqlite_lock = threading.Lock()
 
     def initialize(self):
