@@ -334,3 +334,9 @@ export function mapPreviewUrl(payload: {dataset_id:string;region_id:string;start
   });
   return `${API_BASE}/maps/preview?${query.toString()}`;
 }
+
+export type OwnedAnalysis = { id:string; created_at:string; dataset_id?:string; region?:string; variable?:string; period?:string; scale?:string; unit?:string; direction?:string; significant?:boolean; p_value?:number|null };
+export async function listMyAnalyses(): Promise<OwnedAnalysis[]> {
+  const response = await request<{results:OwnedAnalysis[]}>('/results');
+  return Array.isArray(response.results) ? response.results : [];
+}
