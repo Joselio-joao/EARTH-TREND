@@ -22,9 +22,12 @@ class Api(unittest.TestCase):
         from app.main import create_app
         self.create_app = create_app
         self.tmp = tempfile.TemporaryDirectory()
-        self.settings = Settings(data_dir=Path(self.tmp.name))
+        self.settings = Settings(data_dir=Path(self.tmp.name), database_url='sqlite+pysqlite:///:memory:')
         shutil.copytree(Path(__file__).parents[1] / "data" / "regions", self.settings.regions_dir)
         self.client = TestClient(create_app(self.settings, loader=FakeLoader()))
+        registered = self.client.post('/auth/register', json={'email':'owner@example.org','password':'a-secure-test-password'})
+        self.assertEqual(registered.status_code, 200, registered.text)
+        self.client.headers.update({'Authorization':'Bearer ' + registered.json()['access_token']})
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -45,7 +48,7 @@ class Api(unittest.TestCase):
         self.assertEqual(body["trend"]["direction"], "increasing")
         self.assertEqual(self.client.get("/results/" + rid).json()["id"], rid)
         self.assertEqual(self.client.get("/results/%s/map" % rid).json()["unit"], "mm/ano")
-        self.assertEqual(self.client.get("/results").status_code, 404)
+        self.assertEqual(self.client.get("/results").status_code, 200)
         private_result = self.client.get("/results/" + rid)
         self.assertEqual(private_result.json()["id"], rid)
         self.assertIn("no-store", private_result.headers.get("cache-control", ""))
@@ -59,7 +62,7 @@ class Api(unittest.TestCase):
         self.assertEqual(self.client.get("/report/%s?format=pdf" % rid).status_code, 422)
 
     def test_analysis_rate_limit_returns_retry_after(self):
-        self.client.app.state.service.analyze = lambda payload: {"status": "ok"}
+        self.client.app.state.service.analyze = lambda payload, owner_id=None: {"status": "ok"}
         for _ in range(10):
             self.assertEqual(self.client.post("/analyze", json=PAYLOAD).status_code, 200)
         limited = self.client.post("/analyze", json=PAYLOAD)
@@ -95,6 +98,8 @@ class Api(unittest.TestCase):
 
     def test_without_data_the_server_says_409(self):
         client = TestClient(self.create_app(self.settings))        # carregador real, pasta vazia
+        registered = client.post('/auth/register', json={'email':'other@example.org','password':'a-secure-test-password'})
+        client.headers.update({'Authorization':'Bearer ' + registered.json()['access_token']})
         r = client.post("/analyze", json=PAYLOAD)
         self.assertEqual((r.status_code, r.json()["error"]["code"]), (409, "earth_engine_not_configured"))
 
