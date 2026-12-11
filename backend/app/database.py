@@ -45,6 +45,10 @@ class Database:
         metadata.create_all(self.engine)
 
     @staticmethod
+    def new_id():
+        return secrets.token_hex(16)
+
+    @staticmethod
     def _token_hash(token):
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
