@@ -366,7 +366,9 @@ function DataPage({t,datasets}:{t:any;datasets:DatasetRecord[]}){
 function Investigations({t,account}:{t:any;account:EarthTrendAccount|null}){
  type Investigation={id:string;title:string;region:string;variable:string;phase:'Question'|'Analysis'|'Report ready';created:string;updated:string};
  const [items,setItems]=useState<Investigation[]>(()=>{try{return JSON.parse(localStorage.getItem('earthtrend-investigations')||'[]')}catch{return []}});
- const [serverResults,setServerResults]=useState<OwnedAnalysis[]>([]);\n useEffect(()=>{let active=true;if(account){listMyAnalyses().then(rows=>{if(active)setServerResults(rows)}).catch(()=>{if(active)setServerResults([])})}else setServerResults([]);return()=>{active=false}},[account?.id]);\n const [creating,setCreating]=useState(false);const [title,setTitle]=useState('');const [region,setRegion]=useState('Angola');const [variable,setVariable]=useState('Precipitação');const [phase,setPhase]=useState<Investigation['phase']>('Question');
+ const [serverResults,setServerResults]=useState<OwnedAnalysis[]>([]);
+ useEffect(()=>{let active=true;if(account){listMyAnalyses().then(rows=>{if(active)setServerResults(rows)}).catch(()=>{if(active)setServerResults([])})}else setServerResults([]);return()=>{active=false}},[account?.id]);
+ const [creating,setCreating]=useState(false);const [title,setTitle]=useState('');const [region,setRegion]=useState('Angola');const [variable,setVariable]=useState('Precipitação');const [phase,setPhase]=useState<Investigation['phase']>('Question');
  const save=(next:Investigation[])=>{setItems(next);localStorage.setItem('earthtrend-investigations',JSON.stringify(next))};
  const add=()=>{if(!title.trim())return;const now=new Date().toISOString();save([{id:crypto.randomUUID(),title:title.trim(),region:region.trim()||'—',variable,phase,created:now,updated:now},...items]);setTitle('');setRegion('Angola');setVariable('Precipitação');setPhase('Question');setCreating(false)};
  const updatePhase=(id:string,next:Investigation['phase'])=>save(items.map(item=>item.id===id?{...item,phase:next,updated:new Date().toISOString()}:item));
