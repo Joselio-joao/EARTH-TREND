@@ -1,8 +1,9 @@
 """Endpoints da API. Só traduzem HTTP para chamadas ao Service e de volta."""
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from ..security import enforce_rate_limit
+from ..auth import current_user
 from ..errors import ApiError
 from ..data.search_engine import CatalogProviderError, search_catalog, search_copernicus_collections, search_copernicus_items, search_nasa_cmr_collections, search_nasa_cmr_granules, engine_status
 
@@ -153,41 +154,40 @@ def map_preview(request: Request,
 
 
 @router.post("/analyze", tags=["análise"], summary="Executa uma análise de tendência e guarda o resultado")
-def analyze(body: AnalysisRequest, request: Request):
+def analyze(body: AnalysisRequest, request: Request, user=Depends(current_user)):
     enforce_rate_limit(request, "analyze", limit=10, window_seconds=600)
-    return _svc(request).analyze(body.model_dump())
+    return _svc(request).analyze(body.model_dump(), owner_id=user["id"])
 
 
-@router.get("/results", tags=["análise"], summary="Listagem desactivada por privacidade")
-def results():
-    raise ApiError(404, "results_listing_disabled",
-                   "A listagem pública de análises foi desactivada. Abra um resultado através do seu link privado.")
+@router.get("/results", tags=["análise"], summary="Análises da conta autenticada")
+def results(request: Request, user=Depends(current_user), limit: int = Query(20, ge=1, le=100)):
+    return {"results": _svc(request).list_results(limit, owner_id=user["id"])}
 
 
 @router.get("/results/{result_id}", tags=["análise"], summary="Resultado completo de uma análise")
-def result(result_id: str, request: Request):
-    return _svc(request).get_result(result_id)
+def result(result_id: str, request: Request, user=Depends(current_user)):
+    return _svc(request).get_result(result_id, owner_id=user["id"])
 
 
 @router.get("/results/{result_id}/map", tags=["análise"], summary="Grelha do mapa (média no período)")
-def result_map(result_id: str, request: Request):
-    return _svc(request).get_map(result_id)
+def result_map(result_id: str, request: Request, user=Depends(current_user)):
+    return _svc(request).get_map(result_id, owner_id=user["id"])
 
 
 @router.get("/results/{result_id}/trend-map", tags=["análise"],
             summary="Mapa de tendência estatística célula a célula")
-def result_trend_map(result_id: str, request: Request):
-    return _svc(request).get_trend_map(result_id)
+def result_trend_map(result_id: str, request: Request, user=Depends(current_user)):
+    return _svc(request).get_trend_map(result_id, owner_id=user["id"])
 
 
 @router.get("/results/{result_id}/series.csv", tags=["análise"], summary="Série temporal em CSV")
-def result_csv(result_id: str, request: Request):
-    text, filename = _svc(request).series_csv(result_id)
+def result_csv(result_id: str, request: Request, user=Depends(current_user)):
+    text, filename = _svc(request).series_csv(result_id, owner_id=user["id"])
     return Response(content=text, media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="%s"' % filename})
 
 
 @router.get("/report/{result_id}", tags=["relatório"], summary="Relatório (HTML para imprimir, ou Markdown)")
-def report(result_id: str, request: Request, format: str = Query("html", description="html ou md")):
-    content, media_type = _svc(request).report(result_id, format)
+def report(result_id: str, request: Request, format: str = Query("html", description="html ou md"), user=Depends(current_user)):
+    content, media_type = _svc(request).report(result_id, format, owner_id=user["id"])
     return Response(content=content, media_type=media_type)
