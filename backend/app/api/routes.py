@@ -135,8 +135,7 @@ def map_preview(request: Request,
                 dataset_id: str = Query(..., min_length=1, max_length=64),
                 region_id: str = Query(..., min_length=1, max_length=64),
                 start: str = Query(..., min_length=4, max_length=10),
-                end: str = Query(..., min_length=4, max_length=10),
-                user=Depends(current_user)):
+                end: str = Query(..., min_length=4, max_length=10)):
     enforce_rate_limit(request, "map_preview", limit=30, window_seconds=60)
     image, dataset, region = _svc(request).map_preview({
         "dataset_id": dataset_id, "region_id": region_id, "start": start, "end": end,
