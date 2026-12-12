@@ -79,6 +79,14 @@ class Api(unittest.TestCase):
         response = anonymous.post("/analyze", json=PAYLOAD)
         self.assertEqual(response.status_code, 401)
 
+    def test_map_preview_requires_an_authenticated_account(self):
+        anonymous = TestClient(self.client.app)
+        response = anonymous.get("/maps/preview", params={
+            "dataset_id": "gpm_imerg_monthly", "region_id": "angola",
+            "start": "2015", "end": "2024",
+        })
+        self.assertEqual(response.status_code, 401)
+
     def test_analysis_rate_limit_returns_retry_after(self):
         self.client.app.state.service.analyze = lambda payload, owner_id=None: {"status": "ok"}
         for _ in range(10):
