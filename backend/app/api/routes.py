@@ -131,7 +131,7 @@ def region_geojson(region_id: str, request: Request):
 
 
 @router.get("/maps/preview", tags=["mapas"], summary="Raster temporal real do Google Earth Engine")
-def map_preview(request: Request,
+def map_preview(request: Request, user=Depends(current_user),
                 dataset_id: str = Query(..., min_length=1, max_length=64),
                 region_id: str = Query(..., min_length=1, max_length=64),
                 start: str = Query(..., min_length=4, max_length=10),
