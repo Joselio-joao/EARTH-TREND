@@ -158,6 +158,12 @@ def analyze_trend(t, x, season=None, alpha=0.05, min_years=10, step=1.0, expecte
     t = np.asarray(t, dtype=float)
     x = np.asarray(x, dtype=float)
     sea = None if season is None else np.asarray(season)
+    if t.ndim != 1 or x.ndim != 1 or (sea is not None and sea.ndim != 1):
+        raise ValueError("t, x e season devem ser sequências unidimensionais")
+    if t.size != x.size or (sea is not None and sea.size != t.size):
+        raise ValueError("t, x e season devem ter o mesmo número de elementos")
+    if not math.isfinite(alpha) or not 0.0 < alpha < 1.0:
+        raise ValueError("alpha deve estar estritamente entre 0 e 1")
     ok = np.isfinite(t) & np.isfinite(x)
     t, x = t[ok], x[ok]
     if sea is not None:
@@ -183,6 +189,8 @@ def analyze_trend(t, x, season=None, alpha=0.05, min_years=10, step=1.0, expecte
                    autocorrelation_lag1=None)
         return out
 
+    if np.unique(t).size != n:
+        return inconclusive("existem timestamps duplicados; agregue as observações por instante antes de testar a tendência")
     if n < 3:
         return inconclusive("menos de 3 observações válidas")
     if n > MAX_POINTS:
