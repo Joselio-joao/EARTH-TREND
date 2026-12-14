@@ -19,6 +19,32 @@ def brute_mk(x):
     return float(s), (n * (n - 1) * (2 * n + 5) - ties) / 18.0
 
 
+class InputValidation(unittest.TestCase):
+    def test_rejects_mismatched_time_and_value_lengths(self):
+        with self.assertRaisesRegex(ValueError, "mesmo número"):
+            trend.analyze_trend([2000, 2001, 2002], [1.0, 2.0])
+
+    def test_rejects_mismatched_season_length(self):
+        with self.assertRaisesRegex(ValueError, "mesmo número"):
+            trend.analyze_trend([2000, 2001, 2002], [1.0, 2.0, 3.0],
+                                season=[1, 2])
+
+    def test_rejects_invalid_alpha(self):
+        for alpha in (0.0, 1.0, -0.1, 1.1, float("nan")):
+            with self.subTest(alpha=alpha):
+                with self.assertRaisesRegex(ValueError, "alpha"):
+                    trend.analyze_trend(np.arange(2000.0, 2015.0),
+                                        np.arange(15.0), alpha=alpha)
+
+    def test_duplicate_timestamps_are_inconclusive(self):
+        result = trend.analyze_trend(
+            [2000, 2001, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008],
+            np.arange(10.0), min_years=5)
+        self.assertEqual(result["direction"], "inconclusive")
+        self.assertIn("timestamps duplicados", result["reason"])
+        self.assertIsNone(result["mann_kendall"])
+
+
 class MannKendall(unittest.TestCase):
     def test_perfect_increase(self):
         s, var = trend.mk_statistic(list(range(1, 11)))
