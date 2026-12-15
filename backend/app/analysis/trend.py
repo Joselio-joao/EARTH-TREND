@@ -65,6 +65,8 @@ def fdr_by(p_values, alpha=0.05):
     NaN/inf are ignored and remain NaN/False. BY is more conservative than BH,
     but is appropriate when neighbouring map cells may be spatially dependent.
     """
+    if not math.isfinite(alpha) or not 0.0 < alpha < 1.0:
+        raise ValueError("alpha deve estar estritamente entre 0 e 1")
     p = np.asarray(p_values, dtype=float)
     q = np.full(p.shape, np.nan, dtype=float)
     valid = np.isfinite(p) & (p >= 0.0) & (p <= 1.0)

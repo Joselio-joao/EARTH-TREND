@@ -58,6 +58,17 @@ class MannKendall(unittest.TestCase):
 
 
 class MultipleTesting(unittest.TestCase):
+    def test_rejects_invalid_significance_threshold(self):
+        p = np.array([0.001, 0.02, 0.5])
+        for alpha in (0.0, 1.0, -0.1, 1.1, float("nan")):
+            with self.subTest(alpha=alpha):
+                with self.assertRaisesRegex(ValueError, "alpha"):
+                    trend.fdr_by(p, alpha=alpha)
+
+    def test_accepts_valid_significance_threshold(self):
+        q, significant = trend.fdr_by(np.array([0.001, 0.02, 0.5]), alpha=0.05)
+        self.assertTrue(np.all(np.isfinite(q)))
+        self.assertEqual(significant.tolist(), [True, False, False])
     def test_benjamini_yekutieli_adjusts_unsorted_values_and_ignores_nan(self):
         p = np.array([0.02, 0.001, np.nan, 0.5, 0.01])
         q, significant = trend.fdr_by(p, alpha=0.05)
