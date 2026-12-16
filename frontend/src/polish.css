@@ -241,3 +241,20 @@ select:disabled,button:disabled{opacity:.5;cursor:not-allowed}
 .investigation-list td select{max-width:150px;min-width:115px}
 .investigation-list .text-button{white-space:nowrap}
 @media(max-width:700px){.investigation-list{overflow-x:auto}.investigation-list table{min-width:680px}.investigation-create .two-fields{grid-template-columns:1fr}}
+
+/* Simplified overview: task-first hierarchy and less repeated explanation. */
+.overview-section-heading{margin-top:30px}
+.overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.overview-action{min-width:0;display:flex;align-items:center;gap:13px;padding:16px 17px;border:1px solid #e1e9e3;border-radius:13px;background:#fff;color:#172b22;text-align:left}
+.overview-action>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.overview-action b{font-size:12px}
+.overview-action small{font-size:10px;line-height:1.5;color:#718079}
+.overview-action>svg{color:#638573;flex:none}
+.overview-action-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:10px;background:#edf6ef;color:#347b55}
+.overview-action:hover{border-color:#b9d8c3;background:#fbfefb}
+.overview-region{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);align-items:center;gap:24px;margin-top:28px;padding-top:22px;border-top:1px solid #e4ebe6}
+.overview-region .angola-map-shell{min-height:220px}
+.overview-region-copy h2{margin:7px 0;font-size:22px;letter-spacing:-.8px}
+.overview-region-copy p{max-width:420px;color:#6f7e75;font-size:12px;line-height:1.65}
+.overview-region-copy small{display:block;margin-top:12px;color:#849087;font-size:9px;line-height:1.5}
+@media(max-width:650px){.overview-actions{grid-template-columns:1fr;gap:8px}.overview-action{padding:13px}.overview-region{grid-template-columns:1fr;gap:14px;margin-top:22px}.overview-region .angola-map-shell{min-height:190px}.overview-region-copy h2{font-size:20px}}
